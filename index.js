@@ -32,10 +32,87 @@ async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
-   const db = client.db("smartShop");
-   const productCollection = db.collection("products");
-    const bidsCollection = db.collection("bids");
+   const db = client.db("movieMasterDB");
     const usersCollection = db.collection("users");
+    const movieCollection = db.collection("movies");
+    const slidersCollection = db.collection("sliders");
+
+    // ---- Movie related api -----
+  
+
+    // get all movies 
+    app.get("/movies", async (req, res) => {
+      const cursor = movieCollection.find();
+      const result = await cursor.toArray();
+      res.send(result);
+    });
+
+    // Top rated movies
+    app.get("/movies/top-rated", async (req, res) => {
+      const cursor = movieCollection.find().sort({ rating: -1 }).limit(5);
+      const result = await cursor.toArray();
+      res.send(result);
+    });
+
+    // Recently added movies
+    app.get("/movies/recently-added", async (req, res) => {
+      const cursor = movieCollection.find().sort({ addedAt: -1 }).limit(6);
+      const result = await cursor.toArray();
+      res.send(result);
+    });
+
+    // Movies by genre
+    // app.get("/movies/genre/:genre", async (req, res) => {
+    //   const genre = req.params.genre;
+    //     const query = { genre: genre };
+    //     const cursor = movieCollection.find(query);
+    //     const result = await cursor.toArray();
+    //     res.send(result);
+    // });
+
+    // Add a movie
+    app.post("/movies/add", async (req, res) => {
+      const newMovie = req.body;
+      const result = await movieCollection.insertOne(newMovie);
+      res.send(result);
+    });
+    //View movie details
+    app.get("/movies/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await movieCollection.findOne(query);
+      res.send(result);
+    });
+
+    // Update movie (owner only)
+    app.put("/movies/update/:id", async (req, res) => {
+      const id = req.params.id;
+        const updatedMovie = req.body;
+        const filter = { _id: new ObjectId(id) };
+        const options = { upsert: true };
+        const movie = {
+          $set: {
+            title: updatedMovie.title,
+            director: updatedMovie.director,
+            genre: updatedMovie.genre,
+            releaseYear: updatedMovie.releaseYear,
+            description: updatedMovie.description,
+            posterUrl: updatedMovie.posterUrl,
+            addedBy: updatedMovie.addedBy,
+            },
+        };
+        const result = await movieCollection.updateOne(filter, movie, options);
+        res.send(result);
+    });
+
+    // Delete movie (owner only)
+    app.delete("/movies/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await movieCollection.deleteOne(query);
+      res.send(result);
+    });
+
     // users related api
     app.post("/users",  async (req, res) => {
       const newUser = req.body;
@@ -63,91 +140,22 @@ async function run() {
       res.send(result);
     });
 
-   // create product
-    app.post("/products",  async (req, res) => {
-      const newProduct = req.body;
-      const result = await productCollection.insertOne(newProduct);
+    // sliders related api
+    app.get("/sliders", async (req, res) => {
+      const cursor = slidersCollection.find();
+      const result = await cursor.toArray();
       res.send(result);
     });
 
-    // update product
-    app.patch("/products/:id", async (req, res) => {
-      const id = req.params.id;
-      const updatedProduct = req.body;
-      const query = { _id: new ObjectId(id)}
-      const updateDoc = {
-        $set: {
-          name: updatedProduct.name,
-          price: updatedProduct.price,
-          }
-      };      
-      const result = await productCollection.updateOne(query, updateDoc);
-      res.send(result);
-  });
-  // get all products
-    app.get("/products", async (req, res) => {
-      const cursor = productCollection.find();
-      const result = await cursor.toArray();
-      res.send(result);
-    });
-    // get latest products
-    app.get("/latest-products", async (req, res) => {
-      const cursor = productCollection.find().sort({ _id: -1 }).limit(3);
-      const result = await cursor.toArray();
+    // slider post
+    app.post("/sliders", async (req, res) => {
+      const newSlider = req.body;
+      const result = await slidersCollection.insertOne(newSlider);
       res.send(result);
     });
     
-    // get single product
-    app.get("/products/:id", async (req, res) => {
-      const id = req.params.id;
-      const query = { _id: new ObjectId(id) };
-      const result = await productCollection.findOne(query);
-      res.send(result);
-    });
 
-     //delete product
-    app.delete("/products/:id", async (req, res) => {
-      const id = req.params.id;
-      const query = { _id: new ObjectId(id) };
-      const result = await productCollection.deleteOne(query);
-      res.send(result);
-    });
-
-    // bids related api
-     app.get("/bids", async (req, res) => {
-      const email = req.query.email; // optional query parameter
-      const query = {};
-      if (email) {
-        query.buyer_email = email;
-      }
-      const cursor = bidsCollection.find(query);
-      const result = await cursor.toArray();
-      res.send(result);
-    });
-
-    // bids single get
-    app.get("/products/bids/:id", async (req, res) => {
-      const id = req.params.id;
-      const query = { _id: new ObjectId(id) };
-      const result = await bidsCollection.findOne(query);
-      res.send(result);
-    });
-
-
-// create bid
-    app.post("/bids",  async (req, res) => {
-      const newBid = req.body;
-      const result = await bidsCollection.insertOne(newBid);
-      res.send(result);
-    });
-
-    //delete bid
-    app.delete("/bids/:id", async (req, res) => {
-      const id = req.params.id; 
-      const query = { _id: new ObjectId(id) };
-      const result = await bidsCollection.deleteOne(query);
-      res.send(result);
-    });
+  
 
      await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
