@@ -7,11 +7,11 @@ const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const app = express();
 const port = process.env.PORT || 5000;
 
-// Middleware
+
 app.use(cors());
 app.use(express.json());
 
-// Default route
+
 app.get("/", (req, res) => {
   res.send("Express server is running successfully");
 });
@@ -20,7 +20,7 @@ app.get("/", (req, res) => {
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.fkxbfk7.mongodb.net/?appName=Cluster0`;
 
 
-// Create a MongoClient with a MongoClientOptions object to set the Stable API version
+
 const client = new MongoClient(uri, {
   serverApi: {
     version: ServerApiVersion.v1,
@@ -30,15 +30,14 @@ const client = new MongoClient(uri, {
 });
 async function run() {
   try {
-    // Connect the client to the server	(optional starting in v4.7)
+  
     await client.connect();
    const db = client.db("movieMasterDB");
     const usersCollection = db.collection("users");
     const movieCollection = db.collection("movies");
     const slidersCollection = db.collection("sliders");
 
-    // ---- Movie related api -----
-  
+
 
     // get all movies 
     app.get("/movies", async (req, res) => {
@@ -61,14 +60,33 @@ async function run() {
       res.send(result);
     });
 
-    // Movies by genre
-    // app.get("/movies/genre/:genre", async (req, res) => {
-    //   const genre = req.params.genre;
-    //     const query = { genre: genre };
-    //     const cursor = movieCollection.find(query);
-    //     const result = await cursor.toArray();
-    //     res.send(result);
-    // });
+    // Filter movies by genre and rating range
+    app.get("/movies/filter", async (req, res) => {
+  try {
+    const { genres, minRating, maxRating } = req.query;
+
+    const query = {};
+
+
+    if (genres) {
+      const genreArray = genres.split(","); // ["Action", "Comedy"]
+      query.genre = { $in: genreArray };
+    }
+
+    if (minRating || maxRating) {
+      query.rating = {};
+      if (minRating) query.rating.$gte = parseFloat(minRating);
+      if (maxRating) query.rating.$lte = parseFloat(maxRating);
+    }
+
+    const movies = await movieCollection.find(query).toArray();
+    res.send(movies);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send({ message: "Failed to fetch filtered movies" });
+  }
+});
+
 
     // Add a movie
     app.post("/movies/add", async (req, res) => {
@@ -155,8 +173,6 @@ async function run() {
     });
     
 
-  
-
      await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
   } finally {
@@ -164,7 +180,7 @@ async function run() {
   }
 }
 run().catch(console.dir);
-// Start the server
+
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`);
 });
