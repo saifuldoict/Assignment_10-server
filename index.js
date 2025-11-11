@@ -31,7 +31,7 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
   
-    await client.connect();
+    
    const db = client.db("movieMasterDB");
     const usersCollection = db.collection("users");
     const movieCollection = db.collection("movies");
