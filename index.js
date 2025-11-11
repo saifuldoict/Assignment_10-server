@@ -111,7 +111,13 @@ async function run() {
         const movie = {
           $set: {
             title: updatedMovie.title,
+            rating: updatedMovie.rating,
             director: updatedMovie.director,
+            cast: updatedMovie.cast,
+            duration: updatedMovie.duration,
+            plot_summery: updatedMovie.plot_summary,
+            language: updatedMovie.language,
+            country: updatedMovie.language,
             genre: updatedMovie.genre,
             releaseYear: updatedMovie.releaseYear,
             description: updatedMovie.description,
@@ -173,8 +179,8 @@ async function run() {
     });
     
 
-     await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
+    // await client.db("admin").command({ ping: 1 }); for vercel deploy commit it
+    //console.log("Pinged your deployment. You successfully connected to MongoDB!");
   } finally {
    
   }
